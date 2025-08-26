@@ -1,0 +1,12 @@
+flowchart LR
+  subgraph GitHub
+    code[Repo: IaC + Lambda + SQL + Docs]
+  end
+  U[(Dev Laptop)] -->|push| code
+  code -->|CI build| artifacts[(S3 artifacts)]
+  code -->|deploy| cfn[CloudFormation]
+  s3r[(S3 raw)] --> L[Lambda ETL]
+  L --> s3c[(S3 curated Parquet)]
+  s3c --> Glue[Glue Crawler] --> Catalog[(Glue Catalog)] --> Athena[Athena]
+  L -. logs .-> CW[CloudWatch]
+  EB[EventBridge] --> L

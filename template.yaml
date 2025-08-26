@@ -1,0 +1,71 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Credit Risk Pipeline (S3 -> Lambda -> Parquet)
+
+Parameters:
+  RawBucketName:
+    Type: String
+  CuratedBucketName:
+    Type: String
+  ArtifactsBucketName:
+    Type: String
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 60
+    MemorySize: 512
+    Architectures: [x86_64]
+    Tracing: PassThrough
+
+Resources:
+  EtlFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/lambda_etl/
+      Handler: app.lambda_handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: 
+                - s3:GetObject
+                - s3:ListBucket
+              Resource:
+                - !Sub arn:aws:s3:::${RawBucketName}
+                - !Sub arn:aws:s3:::${RawBucketName}/*
+            - Effect: Allow
+              Action:
+                - s3:PutObject
+              Resource:
+                - !Sub arn:aws:s3:::${CuratedBucketName}/*
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: "*"
+      Environment:
+        Variables:
+          RAW_BUCKET: !Ref RawBucketName
+          CURATED_BUCKET: !Ref CuratedBucketName
+
+  DailySchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      ScheduleExpression: rate(1 day)
+      Targets:
+        - Arn: !GetAtt EtlFunction.Arn
+          Id: EtlTarget
+    DependsOn: EtlFunction
+
+  PermissionForEventsToInvokeLambda:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref EtlFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt DailySchedule.Arn
+
+Outputs:
+  FunctionName:
+    Value: !Ref EtlFunction

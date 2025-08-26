@@ -1,0 +1,5 @@
+applicant_id,loan_amount,late_payments,debt_to_income
+A001,250000,1,0.42
+A002,120000,3,0.65
+A003,300000,0,0.31
+A004,180000,2,0.55
