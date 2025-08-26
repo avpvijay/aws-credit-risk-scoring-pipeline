@@ -27,6 +27,6 @@ jobs:
             --stack-name mini-credit-risk \
             --capabilities CAPABILITY_IAM \
             --parameter-overrides \
-              RawBucketName=crp-raw-example \
-              CuratedBucketName=crp-curated-example \
-              ArtifactsBucketName=crp-artifacts-example
+              RawBucketName=crp-raw-src-data \
+              CuratedBucketName=crp-curated-data \
+              ArtifactsBucketName=crp-artifacts-data
